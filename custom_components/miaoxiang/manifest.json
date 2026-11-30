@@ -1,14 +1,14 @@
 {
   "domain": "miaoxiang",
   "name": "Miaoxiang 喵享家 (Experimental)",
-  "version": "0.3.0",
-  "config_flow": true,
-  "documentation": "https://github.com/TWei-1101/miaoxiang-hacs",
-  "issue_tracker": "https://github.com/TWei-1101/miaoxiang-hacs/issues",
   "codeowners": [
     "@TWei-1101"
   ],
+  "config_flow": true,
+  "documentation": "https://github.com/TWei-1101/miaoxiang-hacs",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
-  "requirements": []
+  "issue_tracker": "https://github.com/TWei-1101/miaoxiang-hacs/issues",
+  "requirements": [],
+  "version": "0.3.0"
 }
