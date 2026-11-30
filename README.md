@@ -30,7 +30,7 @@
 
 21 項離線測試通過。Home Assistant 2026.11.3 實際設定流程、23 個實體及卸載通過；HA 指示燈服務已實際切換並恢復原狀。其他設定的同值指令收到設備確認，但未改變加熱溫度。實體換水測試結果見 [VERIFICATION.md](VERIFICATION.md)。
 
-尚未通過 HACS／hassfest 自動驗證，未加入 HACS 預設清單。CN／EU 帳號保留狀態讀取，不建立控制實體。這是非官方實驗整合。
+已通過官方 HACS Action 與 hassfest 自動驗證（2026-11-30）；未加入 HACS 預設清單，請使用自訂儲存庫。CN／EU 帳號保留狀態讀取，不建立控制實體。這是非官方實驗整合。
 
 ## 開發驗證
 
@@ -41,3 +41,9 @@ python -B -m unittest discover -s tests -v
 測試需 `cryptography`、`aiohttp`。實際 HA 執行環境另需 HA 的依賴。`tools/check_homeassistant.py` 在隔離設定目錄驗證載入；需自行準備本機 `.private/session.json`。只有明確設定 `MIAOXIANG_TEST_CONTROL=1` 才測試實體指示燈；`MIAOXIANG_TEST_WATER_CHANGE=1` 會實際執行一次換水，預設不執行。
 
 詳細分析見 [analysis/REPORT.md](analysis/REPORT.md)。
+
+## HACS 加入位置
+
+請在 HA 左側 **HACS → 右上角 ⋮ → 自訂儲存庫** 加入 `https://github.com/TWei-1101/miaoxiang-hacs`，類型選 **Integration（整合）**。這個網址屬於 HACS 整合，不能加在 HA 附加元件商店的儲存庫管理中。
+
+[官方 HACS／hassfest 成功驗證紀錄](https://github.com/TWei-1101/miaoxiang-hacs/actions/runs/46378494861)。若加入仍失敗，請提供完整錯誤文字以區分網址／類型、GitHub 存取、版本限制或已存在的儲存庫。

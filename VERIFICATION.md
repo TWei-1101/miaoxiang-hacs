@@ -11,7 +11,7 @@
 - Latest-property device identity validated; unknown/zero timestamp normalized to None.
 - Physical target: Wi-Fi fountain product 982443e6, firmware 1.0.34, international App 1.2.0 (44), US data center.
 - Controls supported only on the verified US data center. CN/EU control endpoints are not guessed.
-- HACS and hassfest automated validation remains outstanding. Repository is offered as an experimental HACS custom repository.
+- Official HACS Action and hassfest PASSED on 2026-11-30: https://github.com/TWei-1101/miaoxiang-hacs/actions/runs/46378494861 . Repository description, topics, MIT license and local brand icon added; manifest ordering corrected. This is an experimental HACS custom repository, not a HACS default-list entry.
 - Public source excludes APKs, extracted App resources, tokens, diagnostic logs and personal device identifiers.
 - GitHub repository: https://github.com/TWei-1101/miaoxiang-hacs
 
