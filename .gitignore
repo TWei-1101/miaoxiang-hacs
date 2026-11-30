@@ -1,0 +1,13 @@
+*.apk
+analysis/*
+!analysis/REPORT.md
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.har
+*.pcap*
+dist/
+
+.venv-*/
+.private/

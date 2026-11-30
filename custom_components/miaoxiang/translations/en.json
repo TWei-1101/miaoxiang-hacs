@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Miaoxiang experimental integration",
+        "description": "Read verified Wi-Fi fountain status reports, including battery, water temperature and tank/tray states. Import token and customer headers from your own App session. Device controls are not enabled.",
+        "data": {
+          "region": "Data center",
+          "customer": "customer header",
+          "token": "App token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The token is invalid or expired.",
+      "unsupported_response": "Unexpected response schema; a redacted sample is required.",
+      "cannot_connect": "Cloud request failed. Check region and customer.",
+      "wrong_tenant": "Reauthentication must use the original region and customer."
+    },
+    "abort": {
+      "already_configured": "This token is already configured.",
+      "reauth_successful": "Token updated."
+    }
+  }
+}

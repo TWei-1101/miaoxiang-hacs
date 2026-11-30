@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "喵享家測試版",
+        "description": "讀取已驗證的 Wi-Fi 飲水機狀態，包含電量、水溫與水桶／飲水盤狀態。請輸入自己 App 的 token 與 customer 標頭；此版尚未啟用設備控制。",
+        "data": {
+          "region": "資料中心",
+          "customer": "customer 標頭",
+          "token": "App Token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Token 無效或已過期。",
+      "unsupported_response": "回應格式與 APK 分析結果不同，需要去識別化回應樣本。",
+      "cannot_connect": "無法完成雲端請求，請檢查資料中心與 customer。",
+      "wrong_tenant": "重新驗證必須使用原資料中心與 customer。"
+    },
+    "abort": {
+      "already_configured": "已匯入相同 Token。",
+      "reauth_successful": "已更新 Token。"
+    }
+  }
+}
