@@ -31,9 +31,44 @@ async def main():
         if result['type'] != 'create_entry':
             raise RuntimeError('Config flow did not create an entry: ' + str(result.get('errors', result.get('reason'))))
         entry = result['result']
-        entities = [state for state in hass.states.async_all() if state.entity_id.startswith(('sensor.', 'binary_sensor.'))]
-        assert len(entities) == 17, f'Expected 17 entities, got {len(entities)}'
-        assert not any(state.state in ('unknown', 'unavailable') for state in entities), 'Missing live states'
+        entities = [state for state in hass.states.async_all() if state.entity_id.startswith(('sensor.', 'binary_sensor.', 'switch.', 'select.', 'button.'))]
+        assert len(entities) == 23, f'Expected 23 entities, got {len(entities)}'
+        assert not any(state.state in ('unknown', 'unavailable') for state in entities if not state.entity_id.startswith('button.')), 'Missing live states'
+        # Opt-in live, reversible service test; default only loads entities.
+        import os
+        if os.environ.get('MIAOXIANG_TEST_CONTROL') == '1':
+            from homeassistant.helpers import entity_registry as er
+            registry = er.async_get(hass)
+            device = entry.runtime_data.data[0]
+            identity = str(device['deviceId'])
+            entity_id = registry.async_get_entity_id('switch', 'miaoxiang', identity + '_indicatorSwitch_control')
+            original = hass.states.get(entity_id).state
+            assert original in ('on', 'off')
+            try:
+                await hass.services.async_call('switch', 'turn_off' if original == 'on' else 'turn_on', {'entity_id': entity_id}, blocking=True)
+                assert hass.states.get(entity_id).state != original
+            finally:
+                await hass.services.async_call('switch', 'turn_on' if original == 'on' else 'turn_off', {'entity_id': entity_id}, blocking=True)
+                assert hass.states.get(entity_id).state == original
+            print('HA indicator service changed and restored successfully')
+        if os.environ.get('MIAOXIANG_TEST_WATER_CHANGE') == '1':
+            from homeassistant.helpers import entity_registry as er
+            registry = er.async_get(hass)
+            identity = str(entry.runtime_data.data[0]['deviceId'])
+            button_id = registry.async_get_entity_id('button', 'miaoxiang', identity + '_change_water')
+            await hass.services.async_call('button', 'press', {'entity_id': button_id}, blocking=True)
+            print('HA water-change service: device confirmed changing water', flush=True)
+            completed = False
+            from custom_components.miaoxiang.fountain import boolean
+            for _ in range(12):
+                await asyncio.sleep(5)
+                await entry.runtime_data.async_request_refresh()
+                values = entry.runtime_data.data[0]['properties']
+                if boolean(values.get('state_huanshui')) is False:
+                    completed = True
+                    break
+            assert completed, 'Water change did not complete within observation period'
+            print('HA water-change service: cycle completed', flush=True)
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
         report = {'ha_version': __import__('homeassistant.const', fromlist=['__version__']).__version__,

@@ -122,5 +122,18 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(api.ProtocolError):
             await self.client.fountain_properties(self.device_response[0], ('UV',))
 
+class LatestPropertyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_latest_unknown_timestamp_is_not_epoch(self):
+        async def transport(*args): raise AssertionError('Unexpected transport')
+        client = api.MiaoxiangClient('https://example.invalid', 'test', 'test', transport)
+        async def request(*args):
+            return [{'deviceId': 'one', 'property': 'UV', 'value': 1, 'timestamp': '0'}]
+        client.request = request
+        values, times = await client.latest_properties({'deviceId': 'one', 'productId': '982443e6'})
+        self.assertEqual(values, {'UV': 1})
+        self.assertIsNone(times['UV'])
+        with self.assertRaises(api.ProtocolError):
+            await client.latest_properties({'deviceId': 'other', 'productId': '982443e6'})
+
 if __name__ == '__main__':
     unittest.main()

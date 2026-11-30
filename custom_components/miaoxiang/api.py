@@ -56,7 +56,7 @@ def _decrypt(key: rsa.RSAPrivateKey, payload: str) -> dict[str, Any]:
     return value
 
 class MiaoxiangClient:
-    """Read-only client; no unverified control or login endpoints."""
+    """Signed cloud inventory and WebSocket credential client."""
 
     def __init__(self, base_url: str, token: str, customer: str, transport: Transport):
         self.base_url = base_url.rstrip("/")
@@ -108,7 +108,7 @@ class MiaoxiangClient:
         self._key = negotiated
         self._expires_at = time.monotonic() + ttl
 
-    async def request(self, path: str, data: dict[str, Any]) -> Any:
+    async def request(self, path: str, data: dict[str, Any], extra_headers=None) -> Any:
         # One request at a time also prevents concurrent signing-key negotiations.
         async with self._lock:
             body = encode_body(data)
@@ -125,13 +125,22 @@ class MiaoxiangClient:
                     "uid": self._key["clientId"],
                     "sig": signature(body, timestamp, self._key["clientId"], nonce, self._key["secret"]),
                 }
-                result = await self._post(path, body, headers)
+                result = await self._post(path, body, {**headers, **(extra_headers or {})})
                 code = str(result["code"])
                 if code in {"30030", "30031"} and attempt == 0:
                     self._key = None
                     continue
                 return self._data(result)
         raise ApiError("Signing retry exhausted")
+
+    async def websocket_token(self) -> str:
+        # Public application identifier, distinct from account/signing secrets.
+        data = await self.request("/user/token/websocketToken", {"expires_in": "86400"}, {
+            "client-id": "YCSDY2d6H0JZVZny", "channel": "1", "platform": "android",
+        })
+        if not isinstance(data, dict) or not isinstance(data.get("token"), str) or not data["token"]:
+            raise ProtocolError("Missing WebSocket access token")
+        return data["token"]
 
     async def devices(self) -> list[dict[str, Any]]:
         families = await self.request("/mobile/family/familyList", {})
@@ -171,4 +180,21 @@ class MiaoxiangClient:
                 raise ProtocolError("Invalid property report")
             values[key] = report["value"]
             timestamps[key] = report.get("time_stamp")
+        return values, timestamps
+
+    async def latest_properties(self, device):
+        reports = await self.request("/mobile/userDevice/properties/latest", {
+            "productId": device["productId"], "deviceId": device["deviceId"],
+        })
+        if not isinstance(reports, list):
+            raise ProtocolError("Expected latest property list")
+        values, timestamps = {}, {}
+        for report in reports:
+            if not isinstance(report, dict) or not isinstance(report.get("property"), str) or "value" not in report:
+                raise ProtocolError("Invalid latest property report")
+            if str(report.get("deviceId")) != str(device["deviceId"]):
+                raise ProtocolError("Property report belongs to another device")
+            values[report["property"]] = report["value"]
+            timestamp = report.get("timestamp")
+            timestamps[report["property"]] = None if timestamp in (None, 0, "0") else timestamp
         return values, timestamps

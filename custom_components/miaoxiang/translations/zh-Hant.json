@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "喵享家測試版",
-        "description": "讀取已驗證的 Wi-Fi 飲水機狀態，包含電量、水溫與水桶／飲水盤狀態。請輸入自己 App 的 token 與 customer 標頭；此版尚未啟用設備控制。",
+        "description": "匯入自己 App 的 Token 讀取飲水機狀態。美國資料中心另支援開關、加熱模式與立即換水控制。",
         "data": {
           "region": "資料中心",
           "customer": "customer 標頭",

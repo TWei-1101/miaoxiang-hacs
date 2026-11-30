@@ -1,25 +1,18 @@
-# Verification
+# Verification — 0.3.0
 
-- APK SHA-256: `8ea0325e50b073a6173c4a19d561fa135c74716670dc965845d16198bd972224`
-- Offline API/model tests: 16 passed (`python -B -m unittest discover -s tests -v`).
-- Static parsing: all 9 Python files and all 5 JSON files passed.
-- Live China public time endpoint: HTTP 200, code 0.
-- Live China public RSA negotiation: passed, both clientId and decrypted secret present. Values were neither printed nor saved.
-- Personal account login: completed by user in international App.
-- Authenticated US cloud family list, device inventory and device information: PASSED with user session. One Wi-Fi fountain, product 982443e6, firmware 1.0.34.
-- Home Assistant 2026.11.3 real runtime: config flow PASSED, 17 entities loaded with valid live states, unload PASSED.
-- 15 cloud property reports: normalized values match the 15 corresponding live App panel states.
-- Direct cloud controls, hassfest and HACS repository validation: NOT performed.
-- Native App indicator control: toggled successfully and restored to its original state; direct API transport remains under investigation.
-- US endpoint: authenticated API verified. EU endpoint: NOT live tested.
-- GitHub codeowner: @TWei-1101. Planned repository: TWei-1101/miaoxiang-hacs; public repository created; initial source upload prepared.
-- Target: Miaoxiang Wi-Fi pet water fountain.
-- Main APK version: 1.2.0 (44), parsed from binary AndroidManifest.xml.
-- LDPlayer index 0: APK installed successfully; launch intent sent. User login completed. ROOT was temporarily enabled to read only this App cache, then disabled after App restart loops were observed.
-- HAR schema helper: synthetic credential-value omission and unrelated-host filtering checks passed.
+- 21 offline API, property-model and control tests passed.
+- Home Assistant 2026.11.3: real config flow, 23 entity states and unload passed.
+- HA switch service: indicator physically changed and restored, with matching device reports.
+- Direct WebSocket: newly issued access token, independent connection ID, subscription and WRITE_PROPERTY verified without the emulator.
+- UV, AI water change, drinking disturbance and heating: same-value writes received matching final device acknowledgements. Their settings were preserved; changing heating temperature was not tested.
+- HA button service: one immediate water-change command executed; device reported state_huanshui=1. Later fresh cloud state returned to 0 with errorCode2=0. No automatic command retry was performed.
+- A validation run exposed stale HA water-change state because latest-property timestamps are zero; the implementation now treats zero timestamps as unknown and accepts subsequent fresh snapshots. The original observation run therefore failed its completion assertion; independent latest-state reading verified completion. The pump was not triggered again solely to repeat the test.
+- Queue acknowledgement alone is rejected as success. A complete transport message does not clear the command messageId before the device reply arrives; regression covered.
+- Latest-property device identity validated; unknown/zero timestamp normalized to None.
+- Physical target: Wi-Fi fountain product 982443e6, firmware 1.0.34, international App 1.2.0 (44), US data center.
+- Controls supported only on the verified US data center. CN/EU control endpoints are not guessed.
+- HACS and hassfest automated validation remains outstanding. Repository is offered as an experimental HACS custom repository.
+- Public source excludes APKs, extracted App resources, tokens, diagnostic logs and personal device identifiers.
+- GitHub repository: https://github.com/TWei-1101/miaoxiang-hacs
 
-This is an experimental read-only implementation. It is not a completed device-control integration or a published HACS repository.
-
-- v0.2.0: 7 sensors and 10 binary sensors; read-only status reports polled every 5 minutes.
-- No commands sent to change water, heat, restart, reset, or modify UV settings. Indicator was tested through the native App and restored.
-- Native Android ADB and the App-owned WebView debugging endpoint were used after Windows capture timed out.
+Local-only integration test: tools/check_homeassistant.py. Default loads entities without operating hardware. MIAOXIANG_TEST_CONTROL=1 opts into indicator change-and-restore; MIAOXIANG_TEST_WATER_CHANGE=1 opts into one real water change.

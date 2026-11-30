@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Miaoxiang experimental integration",
-        "description": "Read verified Wi-Fi fountain status reports, including battery, water temperature and tank/tray states. Import token and customer headers from your own App session. Device controls are not enabled.",
+        "description": "Import your App Token to read fountain states. US accounts also support switches, heating mode, and water-change commands.",
         "data": {
           "region": "Data center",
           "customer": "customer header",

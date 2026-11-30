@@ -4,19 +4,53 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .api import ApiError, AuthenticationError
 from .fountain import PRODUCT_ID, PROPERTIES
+from .control import FountainControl
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.exceptions import HomeAssistantError
 import logging
+import time
 
 class MiaoxiangCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry, client):
-        super().__init__(hass, logging.getLogger(__name__), name="Miaoxiang", config_entry=entry, update_interval=timedelta(minutes=5))
+        super().__init__(hass, logging.getLogger(__name__), name="Miaoxiang", config_entry=entry, update_interval=timedelta(minutes=1))
         self.client = client
+        self.control = FountainControl(client, async_get_clientsession(hass))
+
+    async def async_control(self, device, properties):
+        try:
+            report = await self.control.write(device, properties)
+        except AuthenticationError as err:
+            self.config_entry.async_start_reauth(self.hass)
+            raise HomeAssistantError("App token expired; reauthenticate the integration") from err
+        except ApiError as err:
+            raise HomeAssistantError(str(err)) from err
+        # History storage can lag behind the live report. Publish confirmed values
+        # immediately instead of replacing them with an older history record.
+        timestamp = report.get("timestamp") or int(time.time() * 1000)
+        confirmed = {**properties, **{key: value for key, value in report.get("properties", {}).items() if key in PROPERTIES}}
+        updated = []
+        for current in self.data or []:
+            if str(current["deviceId"]) == str(device["deviceId"]):
+                current = {**current, "properties": {**current.get("properties", {}), **confirmed},
+                           "property_timestamps": {**current.get("property_timestamps", {}),
+                                                   **{key: timestamp for key in confirmed}}}
+            updated.append(current)
+        self.async_set_updated_data(updated)
 
     async def _async_update_data(self):
         try:
             devices = await self.client.devices()
             for device in devices:
                 if device.get("productId") == PRODUCT_ID and device.get("onLineState") == 1:
-                    values, timestamps = await self.client.fountain_properties(device, PROPERTIES)
+                    values, timestamps = await self.client.latest_properties(device)
+                    previous = next((item for item in self.data or [] if item["deviceId"] == device["deviceId"]), {})
+                    for key, old_time in previous.get("property_timestamps", {}).items():
+                        try:
+                            if key in PROPERTIES and timestamps.get(key) and float(old_time or 0) > float(timestamps[key]):
+                                values[key] = previous["properties"][key]
+                                timestamps[key] = old_time
+                        except (ValueError, TypeError):
+                            pass
                     device["properties"] = values
                     device["property_timestamps"] = timestamps
             return devices

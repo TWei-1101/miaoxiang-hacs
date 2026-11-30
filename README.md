@@ -1,42 +1,43 @@
-# 喵享家 Home Assistant 整合（實驗版 0.2.0）
+# 喵享家 Home Assistant 整合（實驗版 0.3.0）
 
-由使用者提供的中國版 APK 及平台官方國際版 `maoxga pet` 1.2.0 分析而來。目前實作 App Token 匯入、v5 簽章協商、家庭與設備清單，以及產品 982443e6 的 17 個唯讀狀態實體。已使用使用者自己的國際版帳號成功驗證家庭清單、設備清單與設備資訊 API；Home Assistant 2026.11.3 實際設定流程、17 個實體載入及卸載已通過；飲水機實體控制尚未實作。
+喵享家／maoxga pet Wi-Fi 寵物飲水機的 Home Assistant 自訂整合。支援產品 `982443e6`，實測韌體 `1.0.34`、國際版 App 1.2.0、美國資料中心。共 23 個實體：17 個狀態實體與 6 個控制實體。
 
-目標設備：**喵享家寵物飲水機 Wi-Fi 版**，已讀出產品 ID `982443e6`、韌體 `1.0.34`，帳號使用美國資料中心。目前可讀電量、水溫、淨水桶狀態、污水桶滿水、飲水盤、外部電源、換水狀態與次數、UV／AI 換水／指示燈／勿擾狀態、加熱模式與錯誤狀態。沒有精確水位百分比或飲水量；這些欄位不能由水桶警報推算。尚未提供換水、加熱或指示燈控制。v5 簽章已確認適用於這個帳號的原生設備清單端點。
+## 控制
+
+- 指示燈、UV 殺菌、AI 換水、進水勿擾：4 個開關。
+- 加熱模式：`off`、`28_c`、`35_c`。
+- 立即換水按鈕：按下前重新讀取水桶、飲水盤與換水狀態；污水桶滿、淨水不足、飲水盤未安裝、正在換水或狀態未知時拒絕執行。
+
+控制目前只支援已驗證的美國資料中心。HA 直接向官方雲端取得 WebSocket Token 並送出指令，執行時不需要手機或模擬器。設定變更等待設備回報；相同值的指令等待相符的設備確認。立即換水等待設備回報「正在換水」。雲端排隊受理不當作設備完成，逾時不自動重送，請先檢查實際狀態。
 
 ## 安裝與設定
 
-1. 手動安裝：把 `custom_components/miaoxiang` 複製到 Home Assistant 的 `/config/custom_components/miaoxiang`，重新啟動。
-2. 設定 → 裝置與服務 → 新增整合 → 搜尋 Miaoxiang。
-3. 選擇 App 帳號所屬資料中心（cn/us/eu），在本機設定頁輸入你自己的 `token` 與 `customer` 請求標頭。國際版預設 `us`、`customer=miaoxiang_app`。這次模擬器擷取的帳號設定已保存在本機 `.private/session.json`，可在本機查看並輸入 Home Assistant，請勿公開或放進安裝包。其他帳號仍需從自己的 App 會話取得 Token，無法只靠 APK 取得。
-4. 設定流程會實際驗證家庭與設備清單。成功才建立設定；Token 過期會要求重新驗證。
+1. HACS → 自訂儲存庫，加入 `https://github.com/TWei-1101/miaoxiang-hacs`，類別選 **Integration**，下載並重新啟動 HA。
+2. 設定 → 裝置與服務 → 新增整合 → 搜尋 **Miaoxiang**。
+3. 選擇 App 帳號所屬資料中心，輸入自己的 App Token 與 customer。國際版預設 `us`、`miaoxiang_app`。Token 過期時須重新匯入。
 
-Token 會儲存在 Home Assistant 的設定項目中，請保護其設定檔與備份。不要將 Token、簽章密鑰或未清理的 HAR 上傳至 GitHub 或聊天。不要使用 APK 中殘留的測試憑證。
+手動安裝可將 `custom_components/miaoxiang` 複製到 HA 的 `/config/custom_components/miaoxiang`，然後重新啟動。從 0.2.0 更新後，原設定會保留，新控制實體會自動出現。
 
-## HACS 發布準備
+目前尚未提供帳號／密碼登入。Token 屬於帳號憑證，儲存在 HA 設定項目內；請保護設定檔與備份，勿公開 Token、App 日誌、封包或簽章密鑰。儲存庫不包含 APK、抽取的 App 程式或個人憑證。
 
-儲存庫：https://github.com/TWei-1101/miaoxiang-hacs
+## 狀態
 
-在 HACS → 自訂儲存庫加入上述網址，類別選 Integration，下載後重新啟動 Home Assistant。目前是實驗性唯讀版本，尚未通過 HACS／hassfest 自動驗證，也未提交 HACS 預設清單。
+每分鐘讀取家庭、設備清單與一次最新屬性清單，不會命令設備量測或操作馬達。提供電量、水溫、淨水桶狀態、污水桶滿水、飲水盤安裝／缺水、外部電源、換水狀態與次數、UV／AI 換水／指示燈／勿擾設定、加熱模式、錯誤狀態與連線。
 
-官方要求：https://hacs.dev/docs/publish/integration/
+雲端提供有效時間戳時，實體附帶 `report_timestamp`；最新屬性端點回傳 `0` 時顯示空值，不把它當作有效時間。缺少資料不會冒充正常值；設備離線時物理狀態及控制不可用。UV 開啟表示功能設定，不能當作即時殺菌證據。設備沒有提供精確水位百分比或飲水量，不能由警報推算。
 
-## 本機檢查
+## 驗證與限制
 
-`python -B -m unittest discover -s tests -v`
+21 項離線測試通過。Home Assistant 2026.11.3 實際設定流程、23 個實體及卸載通過；HA 指示燈服務已實際切換並恢復原狀。其他設定的同值指令收到設備確認，但未改變加熱溫度。實體換水測試結果見 [VERIFICATION.md](VERIFICATION.md)。
 
-公開簽章協商測試（會連線中國資料中心，不讀取帳號、不操作設備）：
+尚未通過 HACS／hassfest 自動驗證，未加入 HACS 預設清單。CN／EU 帳號保留狀態讀取，不建立控制實體。這是非官方實驗整合。
 
-`python -B tools/probe.py`
+## 開發驗證
 
-測試需要 Python 與 cryptography；實際整合使用 Home Assistant 內建的 aiohttp、cryptography 及 voluptuous。已在隔離環境安裝 Home Assistant 2026.11.3，使用自己的會話完成實際設定流程、17 個狀態實體與卸載驗證。重現指令：`python -X utf8 -B tools/check_homeassistant.py`（需要已安裝 HA 套件及本機 `.private/session.json`）。
+```sh
+python -B -m unittest discover -s tests -v
+```
 
-詳細證據與限制見 [分析報告](analysis/REPORT.md)。
+測試需 `cryptography`、`aiohttp`。實際 HA 執行環境另需 HA 的依賴。`tools/check_homeassistant.py` 在隔離設定目錄驗證載入；需自行準備本機 `.private/session.json`。只有明確設定 `MIAOXIANG_TEST_CONTROL=1` 才測試實體指示燈；`MIAOXIANG_TEST_WATER_CHANGE=1` 會實際執行一次換水，預設不執行。
 
-## 狀態更新方式
-
-每 5 分鐘讀取一次家庭與設備清單。對在線的 982443e6 飲水機，使用 App 自己的 `/mobile/dev/properties/queryReportLogs` 讀取 15 個屬性的最後一筆回報；每個屬性一個查詢，不會命令設備重新量測或操作馬達。各實體附帶 `report_timestamp`，表示該屬性的原始回報時間，不是 HA 查詢時間。
-
-雲端欄位與 App 的 15 個對應值已逐一比對一致。布林紀錄為字串 true/false，已按產品定義轉換。缺少紀錄的實體不會用預設值冒充目前狀態；設備離線時物理狀態實體不可用，雲端連線實體顯示離線。
-
-提供 7 個 sensor（含雲端名稱）及 10 個 binary_sensor。UV、AI 換水與指示燈實體只顯示功能是否啟用，不是即時殺菌／出水的運轉證據。換水次數的重設規則未確認，因此不作累積統計。
+詳細分析見 [analysis/REPORT.md](analysis/REPORT.md)。

@@ -70,3 +70,14 @@ ROOT 開啟後，ActivityManager 記錄國際版主程序持續死亡／重建�
 實作電量、水溫、淨水桶四態（0正常、1出水兩次、2缺水、3即將缺水）、污水滿水、飲水盤安裝／缺水、外部電源、換水中／次數、UV／AI換水／指示燈／進水勿擾啟用狀態、加熱模式（0關、1=28C、2=35C）與錯誤狀態。共 17 個實體，5 分鐘輪詢。屬性回報時間保留，不將查詢時間冒充量測時間；未回報或無效值不產生假數據，離線時物理狀態實體不可用。
 
 16 項離線測試通過；真實 Home Assistant 2026.11.3 已驗證設定流程、17 個有效狀態實體及卸載。原生控制 bridge 已知使用 productId/deviceId/properties，但其獨立 HTTP/WebSocket 傳輸尚未確認，因此尚未發布控制實體。未假設 clean_water_tank_state 或 drinkWaterVolume 是精確水位／飲水量。
+
+
+## 0.3.0 控制協定更新
+
+已從本機 App 診斷確認：POST `/user/token/websocketToken` 取得短期憑證，以公開的應用識別 `client-id` 區別 App；美國 WebSocket 位於 `wss://ws-us.marsgate.com:50804/messaging/{隨機連線識別}`，Token 使用查詢參數 `:X_Access_Token`。訂閱 `/device/{productId}/{deviceId}/**`，向 `/device-message-sender/{productId}/{deviceId}` 傳送 `type=sub`、`parameter.messageType=WRITE_PROPERTY`、`parameter.properties`。
+
+排隊回覆 `REQUEST_HANDLING` 與設備回覆 `WRITE_PROPERTY_REPLY` 不同。變更值必須收到相符設備的 `REPORT_PROPERTY`；同值操作則接受相符 messageId 的設備回覆。立即換水是 `now_huanshui=1` 的瞬時命令，其持久狀態應以 `state_huanshui` 判斷，不假設最新屬性會包含命令欄位。
+
+`/mobile/userDevice/properties/latest` 可一次取得完整最新屬性，每筆包含 deviceId/property/value/timestamp。0.3.0 已採此端點，每分鐘輪詢，取代 15 次逐欄歷史查詢。控制後立即使用設備回報更新 HA。最新清單時間戳為 0 時視為未知，後續新查詢仍可更新狀態，避免狀態永久停留在先前控制值。
+
+公開來源只包含原創協定實作與說明，不包含 App 資源、診斷日誌、個人識別或憑證。

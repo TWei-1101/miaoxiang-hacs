@@ -1,9 +1,9 @@
-"""Experimental, read-only Miaoxiang integration."""
+"""Experimental Miaoxiang fountain integration."""
 from homeassistant.const import Platform
 from .coordinator import MiaoxiangCoordinator
 from .transport import make_client
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.SELECT, Platform.BUTTON]
 
 async def async_setup_entry(hass, entry):
     coordinator = MiaoxiangCoordinator(hass, entry, make_client(hass, entry.data))
