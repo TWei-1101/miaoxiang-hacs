@@ -1,6 +1,6 @@
-# Verification — 0.3.0
+# Verification — 0.4.0
 
-- 21 offline API, property-model and control tests passed.
+- 25 offline API, property-model and control tests passed.
 - Home Assistant 2026.11.3: real config flow, 23 entity states and unload passed.
 - HA switch service: indicator physically changed and restored, with matching device reports.
 - Direct WebSocket: newly issued access token, independent connection ID, subscription and WRITE_PROPERTY verified without the emulator.
@@ -16,3 +16,7 @@
 - GitHub repository: https://github.com/TWei-1101/miaoxiang-hacs
 
 Local-only integration test: tools/check_homeassistant.py. Default loads entities without operating hardware. MIAOXIANG_TEST_CONTROL=1 opts into indicator change-and-restore; MIAOXIANG_TEST_WATER_CHANGE=1 opts into one real water change.
+
+- v0.4.0 live push: an external control connection changed the indicator; the independent HA subscription received the report and updated the switch in 2.31 seconds, without calling the HA control coordinator or requesting an inventory refresh. Original indicator state restored by external connection and received through push.
+- v0.4.0 HA config flow, 23 entity states, background-task cancellation and unload passed. Push filtering, reconnect backoff, auth backoff and cancellation covered by offline tests.
+- 60-second inventory poll remains independent of live reports. In-flight snapshots do not overwrite newer pushed values. US region enables push; other regions retain polling.

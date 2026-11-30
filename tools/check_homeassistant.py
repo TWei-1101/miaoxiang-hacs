@@ -51,6 +51,35 @@ async def main():
                 await hass.services.async_call('switch', 'turn_on' if original == 'on' else 'turn_off', {'entity_id': entity_id}, blocking=True)
                 assert hass.states.get(entity_id).state == original
             print('HA indicator service changed and restored successfully')
+        if os.environ.get('MIAOXIANG_TEST_PUSH') == '1':
+            from homeassistant.helpers import entity_registry as er
+            registry = er.async_get(hass)
+            coordinator = entry.runtime_data
+            device = coordinator.data[0]
+            identity = str(device['deviceId'])
+            entity_id = registry.async_get_entity_id('switch', 'miaoxiang', identity + '_indicatorSwitch_control')
+            await asyncio.wait_for(coordinator.push.connected.wait(), 15)
+            original = int(hass.states.get(entity_id).state == 'on')
+            original_callback = coordinator.push.on_report
+            observed = asyncio.Event()
+            def on_report(device_id, report):
+                original_callback(device_id, report)
+                if 'indicatorSwitch' in report.get('properties', {}): observed.set()
+            coordinator.push.on_report = on_report
+            try:
+                observed.clear()
+                started = asyncio.get_running_loop().time()
+                await coordinator.control.write(device, {'indicatorSwitch': 1-original})
+                await asyncio.wait_for(observed.wait(), 5)
+                assert hass.states.get(entity_id).state == ('off' if original else 'on')
+                print('External command updated HA by live push in %.2f seconds' % (asyncio.get_running_loop().time()-started), flush=True)
+            finally:
+                observed.clear()
+                await coordinator.control.write(device, {'indicatorSwitch': original})
+                await asyncio.wait_for(observed.wait(), 5)
+                assert hass.states.get(entity_id).state == ('on' if original else 'off')
+                coordinator.push.on_report = original_callback
+                print('Live push restored original indicator state', flush=True)
         if os.environ.get('MIAOXIANG_TEST_WATER_CHANGE') == '1':
             from homeassistant.helpers import entity_registry as er
             registry = er.async_get(hass)
